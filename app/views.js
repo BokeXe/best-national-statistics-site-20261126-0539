@@ -1,0 +1,236 @@
+// NusaData views: one render function per page, built from data.js + charts.js.
+
+function kpiCardHTML(kpi) {
+  return `<article class="kpi">
+    <p class="kpi-label">${kpi.label}</p>
+    <div class="kpi-value">${kpi.value} <span class="kpi-unit">${kpi.unit}</span></div>
+    <div class="kpi-delta ${kpi.direction}">${kpi.delta}</div>
+    <div class="kpi-source">Sumber: ${kpi.source}</div>
+  </article>`;
+}
+
+function factListHTML(facts) {
+  const items = facts.map(f =>
+    `<li><span>${f.label}<span class="fact-note">${f.note}</span></span><span class="fact-value">${f.value}</span></li>`
+  ).join("");
+  return `<ul class="fact-list">${items}</ul>`;
+}
+
+function chartCardHTML(title, subtitle, svg, source) {
+  return `<section class="card">
+    <h3>${title}</h3>
+    <p class="card-sub">${subtitle}</p>
+    <div class="chart-wrap">${svg}</div>
+    <p class="chart-caption">Sumber: ${source}</p>
+  </section>`;
+}
+
+function sectionHeadHTML(title, intro) {
+  return `<div class="section-head"><h2>${title}</h2><p>${intro}</p></div>`;
+}
+
+function renderHomeView() {
+  const kpis = HEADLINE_KPIS.map(kpiCardHTML).join("");
+  const topics = [
+    { route: "penduduk", title: "Penduduk", text: "Jumlah, pertumbuhan, fertilitas, dan struktur usia 284,67 juta penduduk.", figure: "284,67 juta jiwa", source: "BPS, SUPAS 2025" },
+    { route: "ekonomi", title: "Ekonomi", text: "Pertumbuhan PDB, inflasi, perdagangan, dan kemiskinan nasional.", figure: "PDB tumbuh 5,11%", source: "BPS, 2025" },
+    { route: "ketenagakerjaan", title: "Ketenagakerjaan", text: "Angkatan kerja, pengangguran, dan kualitas pekerjaan 153 juta orang.", figure: "TPT 4,85%", source: "BPS, Sakernas Agu 2025" },
+    { route: "kesehatan", title: "Kesehatan", text: "Harapan hidup, stunting balita, dan gizi anak di seluruh Indonesia.", figure: "Stunting 19,8%", source: "Kemenkes, SSGI 2024" },
+    { route: "pendidikan", title: "Pendidikan", text: "Partisipasi sekolah dari SD sampai SMA dan capaian lama sekolah.", figure: "RLS 9,07 tahun", source: "BPS, 2025" },
+    { route: "wilayah", title: "Wilayah & Provinsi", text: "Penduduk dan IPM 38 provinsi, dapat dicari, disaring, dan diurutkan.", figure: "38 provinsi", source: "BPS, 2024" }
+  ].map(t => `<a class="topic-tile" href="#/${t.route}">
+      <h3>${t.title}</h3><p>${t.text}</p>
+      <div class="tile-figure">${t.figure}</div>
+      <div class="tile-source">Sumber: ${t.source}</div>
+    </a>`).join("");
+  return `
+  <section class="hero">
+    <p class="kicker">Portal Statistik Nasional</p>
+    <h1>Indonesia dalam angka: 284,67 juta penduduk, ekonomi tumbuh 5,11%</h1>
+    <p>NusaData menyajikan statistik resmi Indonesia — penduduk, ekonomi, ketenagakerjaan, kesehatan, pendidikan, dan 38 provinsi — dengan sumber dan tahun pada setiap angka.</p>
+    <p class="hero-meta">Data terakhir diperbarui dari rilis BPS, Kemenkes, dan Kemenkeu hingga 2025.</p>
+  </section>
+  <div class="kpi-grid">${kpis}</div>
+  ${sectionHeadHTML("Jelajahi menurut topik", "Enam pintu masuk menuju data yang paling sering dicari warga, pelajar, jurnalis, dan perencana.")}
+  <div class="topic-grid">${topics}</div>
+  ${sectionHeadHTML("Sorotan", "Dua tren yang membentuk Indonesia hari ini: penduduk yang terus bertambah dan kualitas hidup yang membaik.")}
+  <div class="grid-2">
+    ${chartCardHTML(POPULATION_SERIES.title, "Dari 237,64 juta pada 2010 menjadi 284,67 juta pada 2025; laju pertumbuhan melambat ke 1,08% per tahun.", lineChartSVG(POPULATION_SERIES, { decimals: 0 }), POPULATION_SERIES.source)}
+    ${chartCardHTML(IPM_SERIES.title, "IPM naik ke 75,90 pada 2025 (kategori tinggi), didorong harapan hidup, sekolah, dan pengeluaran per kapita.", lineChartSVG(IPM_SERIES, { decimals: 0 }), IPM_SERIES.source)}
+  </div>`;
+}
+
+function renderPopulationView() {
+  return `
+  ${sectionHeadHTML("Penduduk", "Indonesia adalah negara berpenduduk terbesar keempat di dunia. SUPAS 2025 mencatat 284,67 juta jiwa, dengan 55,65% tinggal di Pulau Jawa.")}
+  <div class="grid-2">
+    ${chartCardHTML(POPULATION_SERIES.title, "Sensus dan survei antar sensus menunjukkan pertumbuhan yang melambat: 1,08% per tahun pada 2020–2025.", lineChartSVG(POPULATION_SERIES, { decimals: 0 }), POPULATION_SERIES.source)}
+    <section class="card"><h3>Struktur demografi</h3><p class="card-sub">Bonus demografi masih berlangsung, tetapi penduduk lansia sudah melewati 10%.</p>${factListHTML(DEMOGRAPHY_FACTS)}<p class="chart-caption">Sumber: BPS, SUPAS 2025</p></section>
+  </div>
+  <div class="note-box">Rasio ketergantungan 45,05 berarti setiap 100 penduduk usia produktif menanggung sekitar 45 penduduk usia nonproduktif. Dengan TFR 2,13 — mendekati tingkat penggantian 2,1 — pertumbuhan penduduk akan terus melambat pada dekade berikutnya. <em>Sumber: BPS, SUPAS 2025.</em></div>`;
+}
+
+function renderEconomyView() {
+  return `
+  ${sectionHeadHTML("Ekonomi", "Ekonomi Indonesia tumbuh 5,11% pada 2025 dengan inflasi terkendali di dalam sasaran Bank Indonesia. Gunakan tombol di bawah untuk berganti indikator.")}
+  <section class="card">
+    <h3 id="economy-chart-title">${GDP_GROWTH_SERIES.title}</h3>
+    <p class="card-sub" id="economy-chart-sub">Pemulihan pascapandemi berlanjut: pertumbuhan bertahan di kisaran 5% selama empat tahun berturut-turut.</p>
+    <div class="controls">
+      <div class="toggle-group" role="group" aria-label="Pilih indikator ekonomi">
+        <button type="button" data-economy="growth" class="active">Pertumbuhan PDB</button>
+        <button type="button" data-economy="inflation">Inflasi</button>
+        <button type="button" data-economy="poverty">Kemiskinan</button>
+      </div>
+    </div>
+    <div class="chart-wrap" id="economy-chart">${barChartSVG(GDP_GROWTH_SERIES, { decimals: 2 })}</div>
+    <p class="chart-caption" id="economy-chart-source">Sumber: ${GDP_GROWTH_SERIES.source}</p>
+  </section>
+  <div class="grid-2">
+    <section class="card"><h3>Angka kunci ekonomi</h3><p class="card-sub">Skala ekonomi dan kesejahteraan rumah tangga.</p>${factListHTML(ECONOMY_FACTS)}<p class="chart-caption">Sumber: BPS dan Kemenkeu, 2024–2025</p></section>
+    ${chartCardHTML(POVERTY_SERIES.title, "Kemiskinan turun ke 8,47% pada Maret 2025, terendah dalam satu dekade terakhir.", lineChartSVG(POVERTY_SERIES, { decimals: 1 }), POVERTY_SERIES.source)}
+  </div>`;
+}
+
+function renderLabourView() {
+  return `
+  ${sectionHeadHTML("Ketenagakerjaan", "153,05 juta orang berada di angkatan kerja pada Februari 2025. Pengangguran terbuka turun, tetapi hampir enam dari sepuluh pekerja masih berada di sektor informal.")}
+  <div class="grid-2">
+    ${chartCardHTML(UNEMPLOYMENT_SERIES.title, "TPT Agustus turun dari 6,49% pada 2021 menjadi 4,85% pada 2025.", barChartSVG(UNEMPLOYMENT_SERIES, { decimals: 2 }), UNEMPLOYMENT_SERIES.source)}
+    <section class="card"><h3>Pasar kerja Februari 2025</h3><p class="card-sub">Hasil Sakernas Februari 2025.</p>${factListHTML(LABOUR_FACTS)}<p class="chart-caption">Sumber: BPS, Sakernas Februari 2025</p></section>
+  </div>
+  <div class="note-box">TPT Februari 2025 sebesar 4,76% adalah yang terendah sejak krisis 1998, namun jumlah penganggur tetap naik menjadi 7,28 juta orang karena angkatan kerja bertambah 3,67 juta orang dalam setahun. <em>Sumber: BPS, Sakernas Februari 2025.</em></div>`;
+}
+
+function renderHealthView() {
+  return `
+  ${sectionHeadHTML("Kesehatan", "Harapan hidup mencapai 74,47 tahun dan stunting balita turun di bawah 20% untuk pertama kalinya, meski kesenjangan antarprovinsi masih lebar.")}
+  <div class="grid-2">
+    ${chartCardHTML(STUNTING_SERIES.title, "Dari 27,7% pada 2019 menjadi 19,8% pada 2024 — sekitar 357 ribu balita terhindar dari stunting dalam setahun.", lineChartSVG(STUNTING_SERIES, { decimals: 1 }), STUNTING_SERIES.source)}
+    <section class="card"><h3>Indikator kesehatan utama</h3><p class="card-sub">Harapan hidup dan gizi anak.</p>${factListHTML(HEALTH_FACTS)}<p class="chart-caption">Sumber: BPS (IPM 2025) dan Kemenkes (SSGI 2024)</p></section>
+  </div>
+  <div class="note-box">Bali mencatat stunting terendah (8,6%), sedangkan Nusa Tenggara Timur tertinggi (37,0%). Jawa Barat memiliki beban absolut terbesar, sekitar 638 ribu balita stunting, meski prevalensinya 15,9% berada di bawah rata-rata nasional. <em>Sumber: Kemenkes, SSGI 2024.</em></div>`;
+}
+
+function renderEducationView() {
+  return `
+  ${sectionHeadHTML("Pendidikan", "Partisipasi sekolah dasar nyaris universal, tetapi hanya 58,05% anak usia SMA yang bersekolah tepat di jenjangnya.")}
+  <div class="grid-2">
+    ${chartCardHTML(EDUCATION_LEVELS.title, "APK di atas 100% berarti ada siswa di luar kelompok usia resmi pada jenjang tersebut.", groupedBarSVG(EDUCATION_LEVELS), EDUCATION_LEVELS.source)}
+    <section class="card"><h3>Capaian pendidikan</h3><p class="card-sub">Lama sekolah dan partisipasi menurut kelompok usia.</p>${factListHTML(EDUCATION_FACTS)}<p class="chart-caption">Sumber: BPS, Susenas 2024 dan IPM 2025</p></section>
+  </div>
+  <div class="note-box">Harapan lama sekolah 13,30 tahun berarti anak berusia tujuh tahun berpeluang menempuh pendidikan hingga setara diploma, sementara rata-rata lama sekolah penduduk dewasa adalah 9,07 tahun. <em>Sumber: BPS, IPM 2025.</em></div>`;
+}
+
+function provinceSlug(name) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function ipmBadge(ipm) {
+  if (ipm >= 80) return `<span class="badge high">Sangat tinggi</span>`;
+  if (ipm >= 70) return `<span class="badge high">Tinggi</span>`;
+  if (ipm >= 60) return `<span class="badge mid">Sedang</span>`;
+  return `<span class="badge low">Rendah</span>`;
+}
+
+function provinceRowsHTML(rows) {
+  const national = PROVINCES.reduce((sum, p) => sum + p.population, 0);
+  const maxPop = Math.max.apply(null, PROVINCES.map(p => p.population));
+  if (!rows.length) return `<tr><td colspan="5" class="empty-state">Tidak ada provinsi yang cocok dengan pencarian. Coba kata kunci atau wilayah lain.</td></tr>`;
+  return rows.map(p => {
+    const share = p.population / national * 100;
+    return `<tr>
+      <td><a class="province-link" href="#/provinsi/${provinceSlug(p.name)}">${p.name}</a></td>
+      <td>${p.region}</td>
+      <td class="num">${formatNumberID(p.population, 1)}</td>
+      <td><span class="share-bar" style="width:${Math.max(3, p.population / maxPop * 90)}px"></span> ${formatNumberID(share, 2)}%</td>
+      <td class="num">${formatNumberID(p.ipm, 2)} ${ipmBadge(p.ipm)}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderRegionsView() {
+  const regions = ["Semua wilayah"].concat(Array.from(new Set(PROVINCES.map(p => p.region))));
+  const options = regions.map(r => `<option value="${r}">${r}</option>`).join("");
+  const sorted = PROVINCES.slice().sort((a, b) => b.population - a.population);
+  return `
+  ${sectionHeadHTML("Wilayah & Provinsi", "38 provinsi dengan jumlah penduduk dan Indeks Pembangunan Manusia. Cari nama provinsi, saring menurut wilayah, atau klik judul kolom untuk mengurutkan. Klik nama provinsi untuk rincian.")}
+  ${chartCardHTML("Pangsa penduduk menurut wilayah, 2024", "Jawa menampung lebih dari separuh penduduk Indonesia; Papua dan Maluku bersama-sama sekitar 3%.", regionShareSVG(PROVINCES), "Dihitung NusaData dari BPS, proyeksi penduduk 2024")}
+  <section class="card">
+    <h3>Tabel provinsi</h3>
+    <p class="card-sub">Jumlah penduduk dalam ribu jiwa (2024) dan IPM 2024.</p>
+    <div class="controls">
+      <input class="search-box" id="province-search" type="search" placeholder="Cari provinsi, misalnya Papua…" aria-label="Cari provinsi">
+      <select class="filter-select" id="province-region" aria-label="Saring wilayah">${options}</select>
+      <span class="result-count" id="province-count">Menampilkan 38 dari 38 provinsi</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table" id="province-table">
+        <thead><tr>
+          <th class="sortable" data-sort="name">Provinsi <span class="arrow"></span></th>
+          <th class="sortable" data-sort="region">Wilayah <span class="arrow"></span></th>
+          <th class="sortable num" data-sort="population">Penduduk (ribu) <span class="arrow">▼</span></th>
+          <th class="sortable" data-sort="share">Pangsa nasional <span class="arrow"></span></th>
+          <th class="sortable num" data-sort="ipm">IPM 2024 <span class="arrow"></span></th>
+        </tr></thead>
+        <tbody id="province-rows">${provinceRowsHTML(sorted)}</tbody>
+      </table>
+    </div>
+    <p class="chart-caption">Sumber: ${PROVINCE_SOURCE} Pangsa nasional dihitung NusaData dari jumlah penduduk provinsi.</p>
+  </section>`;
+}
+
+function renderProvinceDetailView(slug) {
+  const province = PROVINCES.find(p => provinceSlug(p.name) === slug);
+  if (!province) {
+    return `${sectionHeadHTML("Provinsi tidak ditemukan", "Provinsi yang Anda cari tidak ada dalam daftar 38 provinsi.")}<p><a class="back-link" href="#/wilayah">← Kembali ke tabel provinsi</a></p>`;
+  }
+  const national = PROVINCES.reduce((sum, p) => sum + p.population, 0);
+  const byPopulation = PROVINCES.slice().sort((a, b) => b.population - a.population);
+  const byIpm = PROVINCES.slice().sort((a, b) => b.ipm - a.ipm);
+  const popRank = byPopulation.indexOf(province) + 1;
+  const ipmRank = byIpm.indexOf(province) + 1;
+  const share = province.population / national * 100;
+  const regionPeers = PROVINCES.filter(p => p.region === province.region && p !== province)
+    .sort((a, b) => b.population - a.population);
+  const peerRows = regionPeers.map(p =>
+    `<tr><td><a class="province-link" href="#/provinsi/${provinceSlug(p.name)}">${p.name}</a></td><td class="num">${formatNumberID(p.population, 1)}</td><td class="num">${formatNumberID(p.ipm, 2)}</td></tr>`
+  ).join("");
+  const facts = [
+    { label: "Jumlah penduduk 2024", value: `${formatNumberID(province.population, 1)} ribu jiwa`, note: `peringkat ${popRank} dari 38 provinsi` },
+    { label: "Pangsa penduduk nasional", value: `${formatNumberID(share, 2)}%`, note: "dihitung dari proyeksi BPS 2024" },
+    { label: "IPM 2024", value: formatNumberID(province.ipm, 2), note: `peringkat ${ipmRank} dari 38 provinsi` },
+    { label: "Wilayah", value: province.region, note: `${regionPeers.length + 1} provinsi dalam wilayah ini` },
+    { label: "IPM nasional 2024", value: "75,02", note: province.ipm >= 75.02 ? "provinsi ini di atas rata-rata nasional" : "provinsi ini di bawah rata-rata nasional" }
+  ];
+  return `
+  <p><a class="back-link" href="#/wilayah">← Semua provinsi</a></p>
+  <div class="detail-hero">
+    <div>${sectionHeadHTML(province.name, `Provinsi di wilayah ${province.region} dengan ${formatNumberID(province.population, 1)} ribu penduduk pada 2024.`)}</div>
+    <div>${ipmBadge(province.ipm)}</div>
+  </div>
+  <div class="grid-2">
+    <section class="card"><h3>Angka kunci ${province.name}</h3><p class="card-sub">Penduduk dan pembangunan manusia.</p>${factListHTML(facts)}<p class="chart-caption">Sumber: ${PROVINCE_SOURCE}</p></section>
+    <section class="card"><h3>Provinsi lain di ${province.region}</h3><p class="card-sub">Diurutkan menurut jumlah penduduk.</p>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Provinsi</th><th class="num">Penduduk (ribu)</th><th class="num">IPM 2024</th></tr></thead><tbody>${peerRows}</tbody></table></div>
+      <p class="chart-caption">Sumber: ${PROVINCE_SOURCE}</p>
+    </section>
+  </div>`;
+}
+
+function renderSourcesView() {
+  const sources = SOURCE_NOTES.map(s => `<li><strong>${s.name}.</strong> ${s.items}</li>`).join("");
+  return `
+  ${sectionHeadHTML("Data & Metode", "NusaData hanya menampilkan angka dari rilis resmi. Halaman ini menjelaskan sumber, definisi, dan batasan setiap indikator.")}
+  <div class="grid-2">
+    <section class="card"><h3>Sumber resmi</h3><p class="card-sub">Setiap angka di situs ini dapat ditelusuri ke salah satu rilis berikut.</p><ul class="source-list">${sources}</ul></section>
+    <section class="card"><h3>Definisi singkat</h3><p class="card-sub">Istilah yang dipakai pada halaman topik.</p>${factListHTML([
+      { label: "TPT", value: "Pengangguran terbuka", note: "persentase angkatan kerja yang tidak bekerja dan mencari pekerjaan" },
+      { label: "IPM", value: "Indeks 0–100", note: "gabungan umur harapan hidup, pendidikan, dan pengeluaran per kapita" },
+      { label: "APK / APM", value: "Partisipasi sekolah", note: "kasar: semua usia; murni: hanya usia resmi jenjang" },
+      { label: "Stunting", value: "Balita pendek", note: "tinggi badan menurut umur di bawah −2 SD standar WHO" },
+      { label: "Garis kemiskinan", value: "Rp609.160", note: "per kapita per bulan, Maret 2025 (BPS)" }
+    ])}</section>
+  </div>
+  <div class="note-box">Catatan metode: pangsa penduduk provinsi dan wilayah dihitung NusaData dari proyeksi penduduk BPS 2024 sehingga totalnya 100%. Angka proyeksi dapat berbeda tipis dari data administrasi Dukcapil karena perbedaan konsep (de facto vs de jure). NusaData adalah portal independen dan bukan situs resmi pemerintah; untuk keperluan resmi, rujuk publikasi sumbernya.</div>`;
+}

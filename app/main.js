@@ -1,0 +1,104 @@
+// NusaData router and page controls: hash routes, economy toggle,
+// province search/filter/sort. No network access anywhere.
+
+const ECONOMY_INDICATORS = {
+  growth: { series: GDP_GROWTH_SERIES, decimals: 2, sub: "Pemulihan pascapandemi berlanjut: pertumbuhan bertahan di kisaran 5% selama empat tahun berturut-turut." },
+  inflation: { series: INFLATION_SERIES, decimals: 2, sub: "Inflasi melonjak ke 5,51% pada 2022 lalu kembali ke dalam sasaran 2,5±1% sejak 2023." },
+  poverty: { series: POVERTY_SERIES, decimals: 2, sub: "Kemiskinan Maret turun setiap tahun sejak 2021, mencapai 8,47% pada 2025." }
+};
+
+function wireEconomyToggle() {
+  const buttons = document.querySelectorAll("[data-economy]");
+  if (!buttons.length) return;
+  buttons.forEach(button => {
+    button.addEventListener("click", () => {
+      const picked = ECONOMY_INDICATORS[button.dataset.economy];
+      buttons.forEach(b => b.classList.toggle("active", b === button));
+      document.getElementById("economy-chart-title").textContent = picked.series.title;
+      document.getElementById("economy-chart-sub").textContent = picked.sub;
+      document.getElementById("economy-chart").innerHTML = barChartSVG(picked.series, { decimals: picked.decimals });
+      document.getElementById("economy-chart-source").textContent = "Sumber: " + picked.series.source;
+    });
+  });
+}
+
+function wireProvinceTable() {
+  const search = document.getElementById("province-search");
+  if (!search) return;
+  const regionSelect = document.getElementById("province-region");
+  const tbody = document.getElementById("province-rows");
+  const count = document.getElementById("province-count");
+  const national = PROVINCES.reduce((sum, p) => sum + p.population, 0);
+  let sortKey = "population", sortDir = -1;
+  function currentRows() {
+    const query = search.value.trim().toLowerCase();
+    const region = regionSelect.value;
+    let rows = PROVINCES.filter(p =>
+      (region === "Semua wilayah" || p.region === region) &&
+      p.name.toLowerCase().includes(query)
+    );
+    rows.sort((a, b) => {
+      const av = sortKey === "share" ? a.population / national : a[sortKey];
+      const bv = sortKey === "share" ? b.population / national : b[sortKey];
+      if (typeof av === "string") return av.localeCompare(bv) * sortDir;
+      return (av - bv) * sortDir;
+    });
+    return rows;
+  }
+  function refresh() {
+    const rows = currentRows();
+    tbody.innerHTML = provinceRowsHTML(rows);
+    count.textContent = `Menampilkan ${rows.length} dari 38 provinsi`;
+    document.querySelectorAll("#province-table th.sortable").forEach(th => {
+      const arrow = th.querySelector(".arrow");
+      arrow.textContent = th.dataset.sort === sortKey ? (sortDir === 1 ? "▲" : "▼") : "";
+    });
+  }
+  search.addEventListener("input", refresh);
+  regionSelect.addEventListener("change", refresh);
+  document.querySelectorAll("#province-table th.sortable").forEach(th => {
+    th.addEventListener("click", () => {
+      if (sortKey === th.dataset.sort) sortDir = -sortDir;
+      else { sortKey = th.dataset.sort; sortDir = sortKey === "name" || sortKey === "region" ? 1 : -1; }
+      refresh();
+    });
+  });
+}
+
+function setActiveNav(route) {
+  document.querySelectorAll(".main-nav a").forEach(link => {
+    link.classList.toggle("active", link.dataset.route === route);
+  });
+}
+
+function renderRoute() {
+  const hash = window.location.hash.replace(/^#\//, "") || "beranda";
+  const [route, param] = hash.split("/");
+  const app = document.getElementById("app");
+  const titles = {
+    beranda: "NusaData — Statistik Indonesia dalam Angka",
+    penduduk: "Penduduk — NusaData",
+    ekonomi: "Ekonomi — NusaData",
+    ketenagakerjaan: "Ketenagakerjaan — NusaData",
+    kesehatan: "Kesehatan — NusaData",
+    pendidikan: "Pendidikan — NusaData",
+    wilayah: "Wilayah & Provinsi — NusaData",
+    provinsi: "Provinsi — NusaData",
+    sumber: "Data & Metode — NusaData"
+  };
+  document.title = titles[route] || titles.beranda;
+  if (route === "penduduk") app.innerHTML = renderPopulationView();
+  else if (route === "ekonomi") { app.innerHTML = renderEconomyView(); wireEconomyToggle(); }
+  else if (route === "ketenagakerjaan") app.innerHTML = renderLabourView();
+  else if (route === "kesehatan") app.innerHTML = renderHealthView();
+  else if (route === "pendidikan") app.innerHTML = renderEducationView();
+  else if (route === "wilayah") { app.innerHTML = renderRegionsView(); wireProvinceTable(); }
+  else if (route === "provinsi") app.innerHTML = renderProvinceDetailView(param || "");
+  else if (route === "sumber") app.innerHTML = renderSourcesView();
+  else app.innerHTML = renderHomeView();
+  setActiveNav(route === "provinsi" ? "wilayah" : route);
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener("hashchange", renderRoute);
+renderRoute();
