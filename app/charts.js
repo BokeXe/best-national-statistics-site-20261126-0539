@@ -99,6 +99,32 @@ function groupedBarSVG(data) {
   return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${data.title}">${grid}${labels}${bars}${legend}</svg>`;
 }
 
+function sparklineSVG(series) {
+  const width = 220, height = 44, pad = 4;
+  const values = series.points.map(p => p.value);
+  const lo = Math.min.apply(null, values), hi = Math.max.apply(null, values);
+  const x = i => pad + (width - pad * 2) * (i / (series.points.length - 1));
+  const y = v => height - pad - (height - pad * 2) * ((v - lo) / ((hi - lo) || 1));
+  const path = series.points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
+  const last = series.points[series.points.length - 1];
+  return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Tren ${series.title}"><path d="${path}" fill="none" stroke="${CHART_COLORS.main}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="${x(series.points.length - 1)}" cy="${y(last.value)}" r="3.2" fill="${CHART_COLORS.accent}"/></svg>`;
+}
+
+function provinceCompareBarsSVG(rows) {
+  const width = 720, rowH = 40, height = rows.length * rowH + 14;
+  const labelW = 170, barMax = width - labelW - 150;
+  let body = "";
+  rows.forEach((row, i) => {
+    const y = 8 + i * rowH;
+    body += `<text x="${labelW - 10}" y="${y + 20}" text-anchor="end" font-size="13" fill="${CHART_COLORS.main}">${row.label}</text>`;
+    body += `<rect x="${labelW}" y="${y + 4}" width="${Math.max(3, barMax * row.aShare)}" height="11" rx="3" fill="${CHART_COLORS.main}"><title>${row.aName}: ${row.aText}</title></rect>`;
+    body += `<text x="${labelW + Math.max(3, barMax * row.aShare) + 7}" y="${y + 14}" font-size="12" font-weight="700" fill="${CHART_COLORS.main}">${row.aText}</text>`;
+    body += `<rect x="${labelW}" y="${y + 19}" width="${Math.max(3, barMax * row.bShare)}" height="11" rx="3" fill="${CHART_COLORS.accent}"><title>${row.bName}: ${row.bText}</title></rect>`;
+    body += `<text x="${labelW + Math.max(3, barMax * row.bShare) + 7}" y="${y + 29}" font-size="12" font-weight="700" fill="${CHART_COLORS.accent}">${row.bText}</text>`;
+  });
+  return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Perbandingan dua provinsi">${body}</svg>`;
+}
+
 function regionShareSVG(provinces) {
   const totals = {};
   provinces.forEach(p => { totals[p.region] = (totals[p.region] || 0) + p.population; });

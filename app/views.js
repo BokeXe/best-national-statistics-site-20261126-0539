@@ -1,10 +1,22 @@
 // NusaData views: one render function per page, built from data.js + charts.js.
 
+const KPI_TREND_SERIES = {
+  "Jumlah penduduk": POPULATION_SERIES,
+  "Pertumbuhan ekonomi": GDP_GROWTH_SERIES,
+  "Inflasi": INFLATION_SERIES,
+  "Pengangguran terbuka": UNEMPLOYMENT_SERIES,
+  "Penduduk miskin": POVERTY_SERIES,
+  "IPM nasional": IPM_SERIES,
+  "Stunting balita": STUNTING_SERIES
+};
+
 function kpiCardHTML(kpi) {
+  const trend = KPI_TREND_SERIES[kpi.label];
   return `<article class="kpi">
     <p class="kpi-label">${kpi.label}</p>
     <div class="kpi-value">${kpi.value} <span class="kpi-unit">${kpi.unit}</span></div>
     <div class="kpi-delta ${kpi.direction}">${kpi.delta}</div>
+    ${trend ? `<div class="kpi-trend">${sparklineSVG(trend)}</div>` : ""}
     <div class="kpi-source">Sumber: ${kpi.source}</div>
   </article>`;
 }
@@ -49,15 +61,16 @@ function renderHomeView() {
     <h1>Indonesia dalam angka: 284,67 juta penduduk, ekonomi tumbuh 5,11%</h1>
     <p>NusaData menyajikan statistik resmi Indonesia — penduduk, ekonomi, ketenagakerjaan, kesehatan, pendidikan, dan 38 provinsi — dengan sumber dan tahun pada setiap angka.</p>
     <p class="hero-meta">Data terakhir diperbarui dari rilis BPS, Kemenkes, dan Kemenkeu hingga 2025.</p>
+    <div class="hero-chips"><span>38 provinsi</span><span>8 indikator utama</span><span>Sumber resmi 2024–2025</span><span>Setiap angka bersumber &amp; bertahun</span></div>
   </section>
   <div class="kpi-grid">${kpis}</div>
-  ${sectionHeadHTML("Jelajahi menurut topik", "Enam pintu masuk menuju data yang paling sering dicari warga, pelajar, jurnalis, dan perencana.")}
-  <div class="topic-grid">${topics}</div>
-  ${sectionHeadHTML("Sorotan", "Dua tren yang membentuk Indonesia hari ini: penduduk yang terus bertambah dan kualitas hidup yang membaik.")}
+  ${sectionHeadHTML("Sorotan tren", "Dua tren yang membentuk Indonesia hari ini: penduduk yang terus bertambah dan kualitas hidup yang membaik.")}
   <div class="grid-2">
     ${chartCardHTML(POPULATION_SERIES.title, "Dari 237,64 juta pada 2010 menjadi 284,67 juta pada 2025; laju pertumbuhan melambat ke 1,08% per tahun.", lineChartSVG(POPULATION_SERIES, { decimals: 0 }), POPULATION_SERIES.source)}
     ${chartCardHTML(IPM_SERIES.title, "IPM naik ke 75,90 pada 2025 (kategori tinggi), didorong harapan hidup, sekolah, dan pengeluaran per kapita.", lineChartSVG(IPM_SERIES, { decimals: 0 }), IPM_SERIES.source)}
-  </div>`;
+  </div>
+  ${sectionHeadHTML("Jelajahi menurut topik", "Enam pintu masuk menuju data yang paling sering dicari warga, pelajar, jurnalis, dan perencana.")}
+  <div class="topic-grid">${topics}</div>`;
 }
 
 function renderPopulationView() {
@@ -149,6 +162,35 @@ function provinceRowsHTML(rows) {
   }).join("");
 }
 
+function provinceCompareRows(a, b) {
+  const national = PROVINCES.reduce((sum, p) => sum + p.population, 0);
+  const maxPop = Math.max(a.population, b.population);
+  return [
+    { label: "Penduduk (ribu)", aName: a.name, bName: b.name, aShare: a.population / maxPop, bShare: b.population / maxPop, aText: formatNumberID(a.population, 1), bText: formatNumberID(b.population, 1) },
+    { label: "Pangsa nasional", aName: a.name, bName: b.name, aShare: (a.population / national * 100) / 20, bShare: (b.population / national * 100) / 20, aText: formatNumberID(a.population / national * 100, 2) + "%", bText: formatNumberID(b.population / national * 100, 2) + "%" },
+    { label: "IPM 2024", aName: a.name, bName: b.name, aShare: a.ipm / 100, bShare: b.ipm / 100, aText: formatNumberID(a.ipm, 2), bText: formatNumberID(b.ipm, 2) }
+  ];
+}
+
+function provinceCompareCardHTML() {
+  const sorted = PROVINCES.slice().sort((x, y) => x.name.localeCompare(y.name));
+  const options = selected => sorted.map(p => `<option value="${p.name}"${p.name === selected ? " selected" : ""}>${p.name}</option>`).join("");
+  const a = PROVINCES.find(p => p.name === "Jawa Barat") || PROVINCES[0];
+  const b = PROVINCES.find(p => p.name === "Papua") || PROVINCES[1];
+  return `<section class="card">
+    <h3>Bandingkan dua provinsi</h3>
+    <p class="card-sub">Pilih dua provinsi untuk membandingkan penduduk, pangsa nasional, dan IPM 2024 secara berdampingan.</p>
+    <div class="controls">
+      <select class="filter-select" id="compare-a" aria-label="Provinsi pertama">${options(a.name)}</select>
+      <span class="compare-vs">vs</span>
+      <select class="filter-select" id="compare-b" aria-label="Provinsi kedua">${options(b.name)}</select>
+    </div>
+    <div class="compare-legend"><span class="legend-a">■ <span id="compare-a-name">${a.name}</span></span><span class="legend-b">■ <span id="compare-b-name">${b.name}</span></span></div>
+    <div class="chart-wrap" id="province-compare">${provinceCompareBarsSVG(provinceCompareRows(a, b))}</div>
+    <p class="chart-caption">Sumber: ${PROVINCE_SOURCE}</p>
+  </section>`;
+}
+
 function renderRegionsView() {
   const regions = ["Semua wilayah"].concat(Array.from(new Set(PROVINCES.map(p => p.region))));
   const options = regions.map(r => `<option value="${r}">${r}</option>`).join("");
@@ -156,6 +198,7 @@ function renderRegionsView() {
   return `
   ${sectionHeadHTML("Wilayah & Provinsi", "38 provinsi dengan jumlah penduduk dan Indeks Pembangunan Manusia. Cari nama provinsi, saring menurut wilayah, atau klik judul kolom untuk mengurutkan. Klik nama provinsi untuk rincian.")}
   ${chartCardHTML("Pangsa penduduk menurut wilayah, 2024", "Jawa menampung lebih dari separuh penduduk Indonesia; Papua dan Maluku bersama-sama sekitar 3%.", regionShareSVG(PROVINCES), "Dihitung NusaData dari BPS, proyeksi penduduk 2024")}
+  ${provinceCompareCardHTML()}
   <section class="card">
     <h3>Tabel provinsi</h3>
     <p class="card-sub">Jumlah penduduk dalam ribu jiwa (2024) dan IPM 2024.</p>

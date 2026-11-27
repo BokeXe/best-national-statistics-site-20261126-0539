@@ -65,6 +65,22 @@ function wireProvinceTable() {
   });
 }
 
+function wireProvinceCompare() {
+  const selectA = document.getElementById("compare-a");
+  const selectB = document.getElementById("compare-b");
+  if (!selectA || !selectB) return;
+  function refreshCompare() {
+    const a = PROVINCES.find(p => p.name === selectA.value);
+    const b = PROVINCES.find(p => p.name === selectB.value);
+    if (!a || !b) return;
+    document.getElementById("compare-a-name").textContent = a.name;
+    document.getElementById("compare-b-name").textContent = b.name;
+    document.getElementById("province-compare").innerHTML = provinceCompareBarsSVG(provinceCompareRows(a, b));
+  }
+  selectA.addEventListener("change", refreshCompare);
+  selectB.addEventListener("change", refreshCompare);
+}
+
 function setActiveNav(route) {
   document.querySelectorAll(".main-nav a").forEach(link => {
     link.classList.toggle("active", link.dataset.route === route);
@@ -92,7 +108,7 @@ function renderRoute() {
   else if (route === "ketenagakerjaan") app.innerHTML = renderLabourView();
   else if (route === "kesehatan") app.innerHTML = renderHealthView();
   else if (route === "pendidikan") app.innerHTML = renderEducationView();
-  else if (route === "wilayah") { app.innerHTML = renderRegionsView(); wireProvinceTable(); }
+  else if (route === "wilayah") { app.innerHTML = renderRegionsView(); wireProvinceTable(); wireProvinceCompare(); }
   else if (route === "provinsi") app.innerHTML = renderProvinceDetailView(param || "");
   else if (route === "sumber") app.innerHTML = renderSourcesView();
   else app.innerHTML = renderHomeView();
