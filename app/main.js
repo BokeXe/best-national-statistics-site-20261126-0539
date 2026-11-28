@@ -51,16 +51,23 @@ function wireProvinceTable() {
     count.textContent = `Menampilkan ${rows.length} dari 38 provinsi`;
     document.querySelectorAll("#province-table th.sortable").forEach(th => {
       const arrow = th.querySelector(".arrow");
-      arrow.textContent = th.dataset.sort === sortKey ? (sortDir === 1 ? "▲" : "▼") : "";
+      const active = th.dataset.sort === sortKey;
+      arrow.textContent = active ? (sortDir === 1 ? "▲" : "▼") : "";
+      th.setAttribute("aria-sort", active ? (sortDir === 1 ? "ascending" : "descending") : "none");
     });
   }
   search.addEventListener("input", refresh);
   regionSelect.addEventListener("change", refresh);
   document.querySelectorAll("#province-table th.sortable").forEach(th => {
-    th.addEventListener("click", () => {
+    th.tabIndex = 0;
+    function applySort() {
       if (sortKey === th.dataset.sort) sortDir = -sortDir;
       else { sortKey = th.dataset.sort; sortDir = sortKey === "name" || sortKey === "region" ? 1 : -1; }
       refresh();
+    }
+    th.addEventListener("click", applySort);
+    th.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); applySort(); }
     });
   });
 }
@@ -83,7 +90,10 @@ function wireProvinceCompare() {
 
 function setActiveNav(route) {
   document.querySelectorAll(".main-nav a").forEach(link => {
-    link.classList.toggle("active", link.dataset.route === route);
+    const active = link.dataset.route === route;
+    link.classList.toggle("active", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   });
 }
 

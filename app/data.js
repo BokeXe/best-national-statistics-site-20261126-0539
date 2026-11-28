@@ -200,6 +200,18 @@ const EDUCATION_LEVELS = {
   apm: [98.35, 80.49, 58.05]
 };
 
+const NATIONAL_IPM_2024 = 75.02;
+
+const COVERAGE_ROWS = [
+  { dataset: "Penduduk dan demografi", source: "BPS, SUPAS 2025", pages: "Beranda, Penduduk" },
+  { dataset: "Pertumbuhan ekonomi dan inflasi", source: "BPS, PDB & IHK 2025", pages: "Beranda, Ekonomi" },
+  { dataset: "Kemiskinan", source: "BPS, Susenas Maret 2025", pages: "Ekonomi" },
+  { dataset: "Ketenagakerjaan", source: "BPS, Sakernas 2025", pages: "Ketenagakerjaan" },
+  { dataset: "Kesehatan dan gizi anak", source: "Kemenkes, SSGI 2024; BPS, IPM 2025", pages: "Kesehatan" },
+  { dataset: "Pendidikan", source: "BPS, Susenas 2024 & IPM 2025", pages: "Pendidikan" },
+  { dataset: "Penduduk dan IPM provinsi", source: "BPS, proyeksi penduduk & IPM 2024", pages: "Wilayah, Provinsi" }
+];
+
 const SOURCE_NOTES = [
   { name: "Badan Pusat Statistik (BPS)", items: "Sensus Penduduk 2010 & 2020; SUPAS 2015 & 2025; Proyeksi Penduduk 2020–2050; PDB dan IHK 2021–2025; Sakernas Februari & Agustus 2025; Susenas Maret 2025; Indeks Pembangunan Manusia 2024–2025." },
   { name: "Kementerian Kesehatan (Kemenkes)", items: "Survei Status Gizi Indonesia (SSGI) 2024 dan Survei Kesehatan Indonesia (SKI) 2023 untuk prevalensi stunting dan ASI eksklusif." },

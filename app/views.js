@@ -10,9 +10,58 @@ const KPI_TREND_SERIES = {
   "Stunting balita": STUNTING_SERIES
 };
 
+const KPI_TOPICS = {
+  "Jumlah penduduk": "Penduduk",
+  "Pertumbuhan ekonomi": "Ekonomi",
+  "Inflasi": "Ekonomi",
+  "Pengangguran terbuka": "Ketenagakerjaan",
+  "Penduduk miskin": "Kesejahteraan",
+  "IPM nasional": "Pembangunan manusia",
+  "Stunting balita": "Kesehatan",
+  "Harapan hidup": "Kesehatan"
+};
+
+function nationalPopulationTotal() {
+  return PROVINCES.reduce((sum, p) => sum + p.population, 0);
+}
+
+function provinceRankMap(key) {
+  const ranks = {};
+  PROVINCES.slice().sort((a, b) => b[key] - a[key]).forEach((p, i) => { ranks[p.name] = i + 1; });
+  return ranks;
+}
+
+function miniStatHTML(label, value, note) {
+  return `<div class="mini-stat"><span>${label}</span><strong>${value}</strong><small>${note}</small></div>`;
+}
+
+function statStripHTML(items, source) {
+  return `<div class="stat-strip">${items.map(item => miniStatHTML(item.label, item.value, item.note)).join("")}</div><p class="strip-source">Sumber: ${source}</p>`;
+}
+
+function homeRegionPanelHTML() {
+  const byPopulation = PROVINCES.slice().sort((a, b) => b.population - a.population);
+  const byIpm = PROVINCES.slice().sort((a, b) => b.ipm - a.ipm);
+  const largest = byPopulation[0];
+  const highestIpm = byIpm[0];
+  const lowestIpm = byIpm[byIpm.length - 1];
+  return `<aside class="hero-panel" aria-label="Ringkasan wilayah Indonesia">
+    <h2>Wilayah dalam angka</h2>
+    <p>Pangsa penduduk menurut wilayah, 2024</p>
+    ${regionShareMiniSVG(PROVINCES)}
+    <div class="hero-highlights">
+      <span><strong>${largest.name}</strong> terpadat: ${formatNumberID(largest.population, 1)} ribu</span>
+      <span><strong>${highestIpm.name}</strong> IPM tertinggi: ${formatNumberID(highestIpm.ipm, 2)}</span>
+      <span><strong>${lowestIpm.name}</strong> IPM terendah: ${formatNumberID(lowestIpm.ipm, 2)}</span>
+    </div>
+    <p class="hero-panel-source">Sumber: BPS, proyeksi penduduk &amp; IPM 2024</p>
+  </aside>`;
+}
+
 function kpiCardHTML(kpi) {
   const trend = KPI_TREND_SERIES[kpi.label];
   return `<article class="kpi">
+    <p class="kpi-topic">${KPI_TOPICS[kpi.label] || "Nasional"}</p>
     <p class="kpi-label">${kpi.label}</p>
     <div class="kpi-value">${kpi.value} <span class="kpi-unit">${kpi.unit}</span></div>
     <div class="kpi-delta ${kpi.direction}">${kpi.delta}</div>
@@ -57,17 +106,28 @@ function renderHomeView() {
     </a>`).join("");
   return `
   <section class="hero">
-    <p class="kicker">Portal Statistik Nasional</p>
-    <h1>Indonesia dalam angka: 284,67 juta penduduk, ekonomi tumbuh 5,11%</h1>
-    <p>NusaData menyajikan statistik resmi Indonesia — penduduk, ekonomi, ketenagakerjaan, kesehatan, pendidikan, dan 38 provinsi — dengan sumber dan tahun pada setiap angka.</p>
-    <p class="hero-meta">Data terakhir diperbarui dari rilis BPS, Kemenkes, dan Kemenkeu hingga 2025.</p>
-    <div class="hero-chips"><span>38 provinsi</span><span>8 indikator utama</span><span>Sumber resmi 2024–2025</span><span>Setiap angka bersumber &amp; bertahun</span></div>
+    <div class="hero-layout">
+      <div>
+        <p class="kicker">Portal Statistik Nasional</p>
+        <h1>Indonesia dalam angka: 284,67 juta penduduk, ekonomi tumbuh 5,11%</h1>
+        <p>NusaData menyajikan statistik resmi Indonesia — penduduk, ekonomi, ketenagakerjaan, kesehatan, pendidikan, dan 38 provinsi — dengan sumber dan tahun pada setiap angka.</p>
+        <p class="hero-meta">Data terakhir diperbarui dari rilis BPS, Kemenkes, dan Kemenkeu hingga 2025.</p>
+        <div class="hero-chips"><span>38 provinsi</span><span>8 indikator utama</span><span>Sumber resmi 2024–2025</span><span>Setiap angka bersumber &amp; bertahun</span></div>
+        <div class="hero-actions"><a class="hero-button primary" href="#/wilayah">Lihat 38 provinsi</a><a class="hero-button" href="#/sumber">Sumber &amp; metode</a></div>
+      </div>
+      ${homeRegionPanelHTML()}
+    </div>
   </section>
   <div class="kpi-grid">${kpis}</div>
   ${sectionHeadHTML("Sorotan tren", "Dua tren yang membentuk Indonesia hari ini: penduduk yang terus bertambah dan kualitas hidup yang membaik.")}
   <div class="grid-2">
     ${chartCardHTML(POPULATION_SERIES.title, "Dari 237,64 juta pada 2010 menjadi 284,67 juta pada 2025; laju pertumbuhan melambat ke 1,08% per tahun.", lineChartSVG(POPULATION_SERIES, { decimals: 0 }), POPULATION_SERIES.source)}
     ${chartCardHTML(IPM_SERIES.title, "IPM naik ke 75,90 pada 2025 (kategori tinggi), didorong harapan hidup, sekolah, dan pengeluaran per kapita.", lineChartSVG(IPM_SERIES, { decimals: 0 }), IPM_SERIES.source)}
+  </div>
+  ${sectionHeadHTML("Wilayah dalam angka", "Persebaran penduduk dan pembangunan manusia antarprovinsi menunjukkan ketimpangan yang masih harus dijembatani.")}
+  <div class="grid-2">
+    ${chartCardHTML("Pangsa penduduk menurut wilayah, 2024", "Jawa menampung lebih dari separuh penduduk Indonesia; Papua dan Maluku bersama-sama sekitar 3%.", regionShareSVG(PROVINCES), "Dihitung NusaData dari BPS, proyeksi penduduk 2024")}
+    ${chartCardHTML("Distribusi IPM provinsi, 2024", "Sebagian besar provinsi berada pada kategori IPM tinggi, tetapi Papua Pegunungan masih berada di bawah 60.", ipmDistributionSVG(PROVINCES), "Dihitung NusaData dari BPS, IPM 2024")}
   </div>
   ${sectionHeadHTML("Jelajahi menurut topik", "Enam pintu masuk menuju data yang paling sering dicari warga, pelajar, jurnalis, dan perencana.")}
   <div class="topic-grid">${topics}</div>`;
@@ -86,6 +146,12 @@ function renderPopulationView() {
 function renderEconomyView() {
   return `
   ${sectionHeadHTML("Ekonomi", "Ekonomi Indonesia tumbuh 5,11% pada 2025 dengan inflasi terkendali di dalam sasaran Bank Indonesia. Gunakan tombol di bawah untuk berganti indikator.")}
+  ${statStripHTML([
+    { label: "Pertumbuhan PDB", value: "5,11%", note: "2025" },
+    { label: "Inflasi", value: "2,92%", note: "Desember 2025" },
+    { label: "Penduduk miskin", value: "8,47%", note: "Maret 2025" },
+    { label: "PDB per kapita", value: "Rp83,75 juta", note: "2025" }
+  ], "BPS, PDB, IHK, dan Susenas 2025")}
   <section class="card">
     <h3 id="economy-chart-title">${GDP_GROWTH_SERIES.title}</h3>
     <p class="card-sub" id="economy-chart-sub">Pemulihan pascapandemi berlanjut: pertumbuhan bertahan di kisaran 5% selama empat tahun berturut-turut.</p>
@@ -147,17 +213,21 @@ function ipmBadge(ipm) {
 }
 
 function provinceRowsHTML(rows) {
-  const national = PROVINCES.reduce((sum, p) => sum + p.population, 0);
+  const national = nationalPopulationTotal();
   const maxPop = Math.max.apply(null, PROVINCES.map(p => p.population));
-  if (!rows.length) return `<tr><td colspan="5" class="empty-state">Tidak ada provinsi yang cocok dengan pencarian. Coba kata kunci atau wilayah lain.</td></tr>`;
+  const populationRanks = provinceRankMap("population");
+  if (!rows.length) return `<tr><td colspan="6" class="empty-state">Tidak ada provinsi yang cocok dengan pencarian. Coba kata kunci atau wilayah lain.</td></tr>`;
   return rows.map(p => {
     const share = p.population / national * 100;
+    const ipmDelta = p.ipm - NATIONAL_IPM_2024;
+    const deltaText = `${ipmDelta >= 0 ? "+" : "−"}${formatNumberID(Math.abs(ipmDelta), 2)} vs nasional`;
     return `<tr>
+      <td class="num rank-cell">${populationRanks[p.name]}</td>
       <td><a class="province-link" href="#/provinsi/${provinceSlug(p.name)}">${p.name}</a></td>
       <td>${p.region}</td>
       <td class="num">${formatNumberID(p.population, 1)}</td>
       <td><span class="share-bar" style="width:${Math.max(3, p.population / maxPop * 90)}px"></span> ${formatNumberID(share, 2)}%</td>
-      <td class="num">${formatNumberID(p.ipm, 2)} ${ipmBadge(p.ipm)}</td>
+      <td class="num">${formatNumberID(p.ipm, 2)} ${ipmBadge(p.ipm)}<span class="ipm-delta">${deltaText}</span></td>
     </tr>`;
   }).join("");
 }
@@ -195,13 +265,19 @@ function renderRegionsView() {
   const regions = ["Semua wilayah"].concat(Array.from(new Set(PROVINCES.map(p => p.region))));
   const options = regions.map(r => `<option value="${r}">${r}</option>`).join("");
   const sorted = PROVINCES.slice().sort((a, b) => b.population - a.population);
+  const byIpm = PROVINCES.slice().sort((a, b) => b.ipm - a.ipm);
+  const regionCount = new Set(PROVINCES.map(p => p.region)).size;
   return `
   ${sectionHeadHTML("Wilayah & Provinsi", "38 provinsi dengan jumlah penduduk dan Indeks Pembangunan Manusia. Cari nama provinsi, saring menurut wilayah, atau klik judul kolom untuk mengurutkan. Klik nama provinsi untuk rincian.")}
-  ${chartCardHTML("Pangsa penduduk menurut wilayah, 2024", "Jawa menampung lebih dari separuh penduduk Indonesia; Papua dan Maluku bersama-sama sekitar 3%.", regionShareSVG(PROVINCES), "Dihitung NusaData dari BPS, proyeksi penduduk 2024")}
-  ${provinceCompareCardHTML()}
+  ${statStripHTML([
+    { label: "Provinsi", value: "38", note: `${regionCount} wilayah` },
+    { label: "Total proyeksi 2024", value: `${formatNumberID(nationalPopulationTotal(), 1)} ribu`, note: "jumlah 38 provinsi" },
+    { label: "Terpadat", value: sorted[0].name, note: `${formatNumberID(sorted[0].population, 1)} ribu jiwa` },
+    { label: "IPM tertinggi", value: byIpm[0].name, note: formatNumberID(byIpm[0].ipm, 2) }
+  ], PROVINCE_SOURCE)}
   <section class="card">
     <h3>Tabel provinsi</h3>
-    <p class="card-sub">Jumlah penduduk dalam ribu jiwa (2024) dan IPM 2024.</p>
+    <p class="card-sub">Peringkat menurut jumlah penduduk; jumlah penduduk dalam ribu jiwa (2024) dan IPM 2024.</p>
     <div class="controls">
       <input class="search-box" id="province-search" type="search" placeholder="Cari provinsi, misalnya Papua…" aria-label="Cari provinsi">
       <select class="filter-select" id="province-region" aria-label="Saring wilayah">${options}</select>
@@ -210,6 +286,7 @@ function renderRegionsView() {
     <div class="table-wrap">
       <table class="data-table" id="province-table">
         <thead><tr>
+          <th class="num">Peringkat</th>
           <th class="sortable" data-sort="name">Provinsi <span class="arrow"></span></th>
           <th class="sortable" data-sort="region">Wilayah <span class="arrow"></span></th>
           <th class="sortable num" data-sort="population">Penduduk (ribu) <span class="arrow">▼</span></th>
@@ -219,8 +296,16 @@ function renderRegionsView() {
         <tbody id="province-rows">${provinceRowsHTML(sorted)}</tbody>
       </table>
     </div>
-    <p class="chart-caption">Sumber: ${PROVINCE_SOURCE} Pangsa nasional dihitung NusaData dari jumlah penduduk provinsi.</p>
-  </section>`;
+    <p class="chart-caption">Sumber: ${PROVINCE_SOURCE} Pangsa nasional dan selisih IPM dihitung NusaData dari data provinsi.</p>
+  </section>
+  <div class="grid-2">
+    ${provinceCompareCardHTML()}
+    ${chartCardHTML("Pangsa penduduk menurut wilayah, 2024", "Jawa menampung lebih dari separuh penduduk Indonesia; Papua dan Maluku bersama-sama sekitar 3%.", regionShareSVG(PROVINCES), "Dihitung NusaData dari BPS, proyeksi penduduk 2024")}
+  </div>
+  <div class="grid-2">
+    ${chartCardHTML("Delapan provinsi terpadat, 2024", "Jawa Barat sendiri menampung sekitar seperenam penduduk Indonesia.", provincePopulationTopSVG(PROVINCES), "BPS, proyeksi penduduk 2024")}
+    ${chartCardHTML("Distribusi IPM provinsi, 2024", "Kategori IPM menunjukkan kesenjangan pembangunan manusia antarprovinsi.", ipmDistributionSVG(PROVINCES), "Dihitung NusaData dari BPS, IPM 2024")}
+  </div>`;
 }
 
 function renderProvinceDetailView(slug) {
@@ -239,12 +324,16 @@ function renderProvinceDetailView(slug) {
   const peerRows = regionPeers.map(p =>
     `<tr><td><a class="province-link" href="#/provinsi/${provinceSlug(p.name)}">${p.name}</a></td><td class="num">${formatNumberID(p.population, 1)}</td><td class="num">${formatNumberID(p.ipm, 2)}</td></tr>`
   ).join("");
+  const regionPopulation = PROVINCES.filter(p => p.region === province.region).reduce((sum, p) => sum + p.population, 0);
+  const maxPopulation = Math.max.apply(null, PROVINCES.map(p => p.population));
+  const ipmDelta = province.ipm - NATIONAL_IPM_2024;
   const facts = [
     { label: "Jumlah penduduk 2024", value: `${formatNumberID(province.population, 1)} ribu jiwa`, note: `peringkat ${popRank} dari 38 provinsi` },
     { label: "Pangsa penduduk nasional", value: `${formatNumberID(share, 2)}%`, note: "dihitung dari proyeksi BPS 2024" },
+    { label: "Pangsa penduduk wilayah", value: `${formatNumberID(province.population / regionPopulation * 100, 2)}%`, note: `dari total ${province.region}` },
     { label: "IPM 2024", value: formatNumberID(province.ipm, 2), note: `peringkat ${ipmRank} dari 38 provinsi` },
-    { label: "Wilayah", value: province.region, note: `${regionPeers.length + 1} provinsi dalam wilayah ini` },
-    { label: "IPM nasional 2024", value: "75,02", note: province.ipm >= 75.02 ? "provinsi ini di atas rata-rata nasional" : "provinsi ini di bawah rata-rata nasional" }
+    { label: "Selisih IPM vs nasional", value: `${ipmDelta >= 0 ? "+" : "−"}${formatNumberID(Math.abs(ipmDelta), 2)}`, note: `IPM nasional 2024: ${formatNumberID(NATIONAL_IPM_2024, 2)}` },
+    { label: "Wilayah", value: province.region, note: `${regionPeers.length + 1} provinsi dalam wilayah ini` }
   ];
   return `
   <p><a class="back-link" href="#/wilayah">← Semua provinsi</a></p>
@@ -252,19 +341,32 @@ function renderProvinceDetailView(slug) {
     <div>${sectionHeadHTML(province.name, `Provinsi di wilayah ${province.region} dengan ${formatNumberID(province.population, 1)} ribu penduduk pada 2024.`)}</div>
     <div>${ipmBadge(province.ipm)}</div>
   </div>
+  ${statStripHTML([
+    { label: "Peringkat penduduk", value: `#${popRank} / 38`, note: "proyeksi 2024" },
+    { label: "Peringkat IPM", value: `#${ipmRank} / 38`, note: "IPM 2024" },
+    { label: "Pangsa nasional", value: `${formatNumberID(share, 2)}%`, note: "dari 38 provinsi" },
+    { label: "Selisih IPM", value: `${ipmDelta >= 0 ? "+" : "−"}${formatNumberID(Math.abs(ipmDelta), 2)}`, note: "vs nasional 2024" }
+  ], PROVINCE_SOURCE)}
   <div class="grid-2">
     <section class="card"><h3>Angka kunci ${province.name}</h3><p class="card-sub">Penduduk dan pembangunan manusia.</p>${factListHTML(facts)}<p class="chart-caption">Sumber: ${PROVINCE_SOURCE}</p></section>
-    <section class="card"><h3>Provinsi lain di ${province.region}</h3><p class="card-sub">Diurutkan menurut jumlah penduduk.</p>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Provinsi</th><th class="num">Penduduk (ribu)</th><th class="num">IPM 2024</th></tr></thead><tbody>${peerRows}</tbody></table></div>
-      <p class="chart-caption">Sumber: ${PROVINCE_SOURCE}</p>
-    </section>
-  </div>`;
+    ${chartCardHTML(`Posisi ${province.name} dalam konteks nasional`, "IPM dibandingkan dengan rata-rata nasional; penduduk dibandingkan dengan provinsi terpadat.", provinceContextSVG(province, maxPopulation, regionPopulation), PROVINCE_SOURCE)}
+  </div>
+  <section class="card"><h3>Provinsi lain di ${province.region}</h3><p class="card-sub">Diurutkan menurut jumlah penduduk.</p>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Provinsi</th><th class="num">Penduduk (ribu)</th><th class="num">IPM 2024</th></tr></thead><tbody>${peerRows}</tbody></table></div>
+    <p class="chart-caption">Sumber: ${PROVINCE_SOURCE}</p>
+  </section>`;
 }
 
 function renderSourcesView() {
   const sources = SOURCE_NOTES.map(s => `<li><strong>${s.name}.</strong> ${s.items}</li>`).join("");
+  const coverageRows = COVERAGE_ROWS.map(row => `<tr><td>${row.dataset}</td><td>${row.source}</td><td>${row.pages}</td></tr>`).join("");
   return `
   ${sectionHeadHTML("Data & Metode", "NusaData hanya menampilkan angka dari rilis resmi. Halaman ini menjelaskan sumber, definisi, dan batasan setiap indikator.")}
+  <section class="card">
+    <h3>Cakupan data</h3>
+    <p class="card-sub">Setiap halaman topik terhubung ke dataset resmi dan tahun rujukannya.</p>
+    <div class="table-wrap"><table class="data-table coverage-table"><thead><tr><th>Dataset</th><th>Sumber &amp; tahun</th><th>Dipakai pada</th></tr></thead><tbody>${coverageRows}</tbody></table></div>
+  </section>
   <div class="grid-2">
     <section class="card"><h3>Sumber resmi</h3><p class="card-sub">Setiap angka di situs ini dapat ditelusuri ke salah satu rilis berikut.</p><ul class="source-list">${sources}</ul></section>
     <section class="card"><h3>Definisi singkat</h3><p class="card-sub">Istilah yang dipakai pada halaman topik.</p>${factListHTML([
