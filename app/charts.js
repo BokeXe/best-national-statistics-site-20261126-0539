@@ -53,7 +53,7 @@ function lineChartSVG(series, options) {
 
 function barChartSVG(series, options) {
   const opts = options || {};
-  const width = 720, height = 300;
+  const width = 720, height = 224;
   const padL = 52, padR = 18, padT = 22, padB = 38;
   const values = series.points.map(p => p.value);
   const scale = niceScale(0, Math.max.apply(null, values));
@@ -70,8 +70,8 @@ function barChartSVG(series, options) {
     const cx = padL + band * i + band / 2;
     const isLast = i === series.points.length - 1;
     bars += `<rect x="${cx - barW / 2}" y="${y(p.value)}" width="${barW}" height="${y(scale.lo) - y(p.value)}" rx="3" fill="${isLast ? CHART_COLORS.accent : CHART_COLORS.main}"><title>${p.year}: ${formatNumberID(p.value, decimals)} ${series.unit}</title></rect>`;
-    bars += `<text x="${cx}" y="${y(p.value) - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="${CHART_COLORS.main}">${formatNumberID(p.value, decimals)}</text>`;
-    bars += `<text x="${cx}" y="${height - 14}" text-anchor="middle" font-size="11.5" fill="${CHART_COLORS.axis}">${p.year}</text>`;
+    bars += `<text x="${cx}" y="${y(p.value) - 6}" text-anchor="middle" font-size="14" font-weight="700" fill="${CHART_COLORS.main}">${formatNumberID(p.value, decimals)}</text>`;
+    bars += `<text x="${cx}" y="${height - 14}" text-anchor="middle" font-size="13" fill="${CHART_COLORS.axis}">${p.year}</text>`;
   });
   return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${series.title}">${grid}${labels}${bars}<text x="${padL}" y="12" font-size="11" fill="${CHART_COLORS.axis}">${series.unit}</text></svg>`;
 }
@@ -155,15 +155,15 @@ function regionShareMiniSVG(provinces) {
   const national = provinces.reduce((sum, p) => sum + p.population, 0);
   const rows = Object.keys(totals).map(region => ({ region, share: totals[region] / national * 100 }))
     .sort((a, b) => b.share - a.share);
-  const width = 430, rowH = 25, height = rows.length * rowH + 8;
-  const labelW = 132, barMax = width - labelW - 58;
+  const width = 430, rowH = 23, height = rows.length * rowH + 8;
+  const labelW = 152, barMax = width - labelW - 58;
   let body = "";
   rows.forEach((row, i) => {
     const y = 4 + i * rowH;
     const barW = Math.max(3, barMax * row.share / 60);
-    body += `<text x="${labelW - 8}" y="${y + 15}" text-anchor="end" font-size="12.5" fill="#d7e0ef">${row.region}</text>`;
+    body += `<text x="${labelW - 8}" y="${y + 15}" text-anchor="end" font-size="13" fill="#d7e0ef">${row.region}</text>`;
     body += `<rect x="${labelW}" y="${y + 4}" width="${barW}" height="13" rx="3" fill="${i === 0 ? "#f0b7bd" : "#9fb0cc"}"><title>${row.region}: ${formatNumberID(row.share, 1)}%</title></rect>`;
-    body += `<text x="${labelW + barW + 6}" y="${y + 15}" font-size="12" font-weight="700" fill="#ffffff">${formatNumberID(row.share, 1)}%</text>`;
+    body += `<text x="${labelW + barW + 6}" y="${y + 15}" font-size="12.5" font-weight="700" fill="#ffffff">${formatNumberID(row.share, 1)}%</text>`;
   });
   return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Pangsa penduduk menurut wilayah">${body}</svg>`;
 }

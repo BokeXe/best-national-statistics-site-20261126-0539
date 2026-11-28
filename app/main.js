@@ -88,6 +88,32 @@ function wireProvinceCompare() {
   selectB.addEventListener("change", refreshCompare);
 }
 
+function provinceCsvText() {
+  const national = PROVINCES.reduce((sum, p) => sum + p.population, 0);
+  const lines = ["provinsi,wilayah,penduduk_ribu_2024,pangsa_nasional_persen,ipm_2024,sumber"];
+  PROVINCES.slice().sort((a, b) => b.population - a.population).forEach(p => {
+    const share = (p.population / national * 100).toFixed(2);
+    lines.push([p.name, p.region, p.population.toFixed(1), share, p.ipm.toFixed(2), "BPS proyeksi penduduk & IPM 2024"].join(","));
+  });
+  return lines.join("\n") + "\n";
+}
+
+function wireCsvDownload() {
+  document.querySelectorAll("[data-download-csv]").forEach(button => {
+    button.addEventListener("click", () => {
+      const blob = new Blob([provinceCsvText()], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "nusadata-provinsi-2024.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    });
+  });
+}
+
 function setActiveNav(route) {
   document.querySelectorAll(".main-nav a").forEach(link => {
     const active = link.dataset.route === route;
@@ -118,9 +144,9 @@ function renderRoute() {
   else if (route === "ketenagakerjaan") app.innerHTML = renderLabourView();
   else if (route === "kesehatan") app.innerHTML = renderHealthView();
   else if (route === "pendidikan") app.innerHTML = renderEducationView();
-  else if (route === "wilayah") { app.innerHTML = renderRegionsView(); wireProvinceTable(); wireProvinceCompare(); }
+  else if (route === "wilayah") { app.innerHTML = renderRegionsView(); wireProvinceTable(); wireProvinceCompare(); wireCsvDownload(); }
   else if (route === "provinsi") app.innerHTML = renderProvinceDetailView(param || "");
-  else if (route === "sumber") app.innerHTML = renderSourcesView();
+  else if (route === "sumber") { app.innerHTML = renderSourcesView(); wireCsvDownload(); }
   else app.innerHTML = renderHomeView();
   setActiveNav(route === "provinsi" ? "wilayah" : route);
   window.scrollTo(0, 0);

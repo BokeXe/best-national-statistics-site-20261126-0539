@@ -90,6 +90,38 @@ function sectionHeadHTML(title, intro) {
   return `<div class="section-head"><h2>${title}</h2><p>${intro}</p></div>`;
 }
 
+function trendTableHTML() {
+  const seriesList = [
+    { name: "Pertumbuhan PDB (%)", series: GDP_GROWTH_SERIES, decimals: 2 },
+    { name: "Inflasi Desember (%)", series: INFLATION_SERIES, decimals: 2 },
+    { name: "Penduduk miskin Maret (%)", series: POVERTY_SERIES, decimals: 2 },
+    { name: "Pengangguran terbuka Agustus (%)", series: UNEMPLOYMENT_SERIES, decimals: 2 },
+    { name: "Indeks Pembangunan Manusia", series: IPM_SERIES, decimals: 2 }
+  ];
+  const years = [2021, 2022, 2023, 2024, 2025];
+  const head = years.map(y => `<th class="num">${y}</th>`).join("");
+  const rows = seriesList.map(item => {
+    const cells = years.map(y => {
+      const point = item.series.points.find(p => p.year === y);
+      return `<td class="num">${point ? formatNumberID(point.value, item.decimals) : "—"}</td>`;
+    }).join("");
+    return `<tr><td>${item.name}</td>${cells}<td>${item.series.source}</td></tr>`;
+  }).join("");
+  return `<section class="card">
+    <h3>Indikator kunci 2021–2025</h3>
+    <p class="card-sub">Lima indikator utama dalam satu tabel: ekonomi pulih di kisaran 5%, inflasi kembali ke sasaran, kemiskinan dan pengangguran menurun, dan IPM terus naik.</p>
+    <div class="table-wrap"><table class="data-table trend-table">
+      <thead><tr><th>Indikator</th>${head}<th>Sumber</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <p class="chart-caption">Sumber: BPS — PDB, IHK, Susenas, Sakernas, dan IPM 2021–2025.</p>
+  </section>`;
+}
+
+function csvDownloadButtonHTML() {
+  return `<button type="button" class="download-button" data-download-csv>Unduh data provinsi (CSV)</button>`;
+}
+
 function renderHomeView() {
   const kpis = HEADLINE_KPIS.map(kpiCardHTML).join("");
   const topics = [
@@ -119,6 +151,7 @@ function renderHomeView() {
     </div>
   </section>
   <div class="kpi-grid">${kpis}</div>
+  ${trendTableHTML()}
   ${sectionHeadHTML("Sorotan tren", "Dua tren yang membentuk Indonesia hari ini: penduduk yang terus bertambah dan kualitas hidup yang membaik.")}
   <div class="grid-2">
     ${chartCardHTML(POPULATION_SERIES.title, "Dari 237,64 juta pada 2010 menjadi 284,67 juta pada 2025; laju pertumbuhan melambat ke 1,08% per tahun.", lineChartSVG(POPULATION_SERIES, { decimals: 0 }), POPULATION_SERIES.source)}
@@ -165,6 +198,7 @@ function renderEconomyView() {
     <div class="chart-wrap" id="economy-chart">${barChartSVG(GDP_GROWTH_SERIES, { decimals: 2 })}</div>
     <p class="chart-caption" id="economy-chart-source">Sumber: ${GDP_GROWTH_SERIES.source}</p>
   </section>
+  ${trendTableHTML()}
   <div class="grid-2">
     <section class="card"><h3>Angka kunci ekonomi</h3><p class="card-sub">Skala ekonomi dan kesejahteraan rumah tangga.</p>${factListHTML(ECONOMY_FACTS)}<p class="chart-caption">Sumber: BPS dan Kemenkeu, 2024–2025</p></section>
     ${chartCardHTML(POVERTY_SERIES.title, "Kemiskinan turun ke 8,47% pada Maret 2025, terendah dalam satu dekade terakhir.", lineChartSVG(POVERTY_SERIES, { decimals: 1 }), POVERTY_SERIES.source)}
@@ -282,6 +316,7 @@ function renderRegionsView() {
       <input class="search-box" id="province-search" type="search" placeholder="Cari provinsi, misalnya Papua…" aria-label="Cari provinsi">
       <select class="filter-select" id="province-region" aria-label="Saring wilayah">${options}</select>
       <span class="result-count" id="province-count">Menampilkan 38 dari 38 provinsi</span>
+      ${csvDownloadButtonHTML()}
     </div>
     <div class="table-wrap">
       <table class="data-table" id="province-table">
@@ -366,6 +401,7 @@ function renderSourcesView() {
     <h3>Cakupan data</h3>
     <p class="card-sub">Setiap halaman topik terhubung ke dataset resmi dan tahun rujukannya.</p>
     <div class="table-wrap"><table class="data-table coverage-table"><thead><tr><th>Dataset</th><th>Sumber &amp; tahun</th><th>Dipakai pada</th></tr></thead><tbody>${coverageRows}</tbody></table></div>
+    <div class="controls"><span class="result-count">Data 38 provinsi dapat diunduh untuk diolah lebih lanjut:</span>${csvDownloadButtonHTML()}</div>
   </section>
   <div class="grid-2">
     <section class="card"><h3>Sumber resmi</h3><p class="card-sub">Setiap angka di situs ini dapat ditelusuri ke salah satu rilis berikut.</p><ul class="source-list">${sources}</ul></section>
