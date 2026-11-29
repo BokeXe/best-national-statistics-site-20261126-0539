@@ -309,6 +309,7 @@ function renderRegionsView() {
     { label: "Terpadat", value: sorted[0].name, note: `${formatNumberID(sorted[0].population, 1)} ribu jiwa` },
     { label: "IPM tertinggi", value: byIpm[0].name, note: formatNumberID(byIpm[0].ipm, 2) }
   ], PROVINCE_SOURCE)}
+  <p class="compare-strip">Perbandingan cepat: <strong>Jawa Barat</strong> 50.345,2 ribu jiwa · IPM 74,92 vs <strong>Papua</strong> ${formatNumberID((PROVINCES.find(p => p.name === "Papua") || {}).population || 0, 1)} ribu jiwa · IPM ${formatNumberID((PROVINCES.find(p => p.name === "Papua") || {}).ipm || 0, 2)} — bandingkan dua provinsi apa pun pada kartu di bawah tabel. Sumber: BPS, proyeksi penduduk &amp; IPM 2024.</p>
   <section class="card">
     <h3>Tabel provinsi</h3>
     <p class="card-sub">Peringkat menurut jumlah penduduk; jumlah penduduk dalam ribu jiwa (2024) dan IPM 2024.</p>
